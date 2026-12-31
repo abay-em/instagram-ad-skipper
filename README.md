@@ -19,7 +19,7 @@ Get the latest pre-built APK from the [Releases](../../releases/latest) page.
 
 ## Installation
 
-1. Download `AdScroller-v1.3.1.apk` from Releases.
+1. Download `AdScroller-v1.3.2.apk` from Releases.
 2. Install the APK on Android 7.0+ (API 24 or higher).
 3. Open **Ad Scroller** and tap **Open Accessibility settings**.
 4. Enable **Ad Scroller**.

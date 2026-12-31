@@ -444,17 +444,17 @@ public class AdService extends AccessibilityService {
             return null;
         }
 
-        // Find the topmost visible ad header that is past the bottom peek zone
-        // (keeps normal posts undisturbed while an ad barely peeks behind the floating tab bar)
-        int peekThreshold = listTop + Math.round((listBottom - listTop) * 0.76f);
+        // Only auto-skip an ad once its header reaches the upper half of the feed (<= 46%).
+        // This prevents blowing past a normal post sitting above the ad (including a normal post
+        // sandwiched between two ads) before the user gets to read it.
+        int skipThreshold = listTop + Math.round((listBottom - listTop) * 0.46f);
         for (int i = 0; i < headers.size(); i++) {
             AccessibilityNodeInfo header = headers.get(i);
             if (!isHeaderAd(header, m)) continue;
 
             Rect hr = new Rect();
             header.getBoundsInScreen(hr);
-            if (hr.top > peekThreshold) {
-                // Ad header is just peeking behind the bottom tab bar; let the user finish reading
+            if (hr.top > skipThreshold) {
                 continue;
             }
 
@@ -642,7 +642,7 @@ public class AdService extends AccessibilityService {
         if (isHeaderAd(targetHeader, m)) {
             Rect tr = new Rect();
             targetHeader.getBoundsInScreen(tr);
-            if (tr.top <= alignListTop + Math.round((alignListBottom - alignListTop) * 0.76f)) {
+            if (tr.top <= alignListTop + Math.round((alignListBottom - alignListTop) * 0.46f)) {
                 if (alignAdKey != null) markSkipped(alignAdKey);
                 clearAlign();
                 return false;
