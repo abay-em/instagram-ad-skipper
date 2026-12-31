@@ -11,7 +11,7 @@ Lightweight, no-root Android utility that automatically detects and skips sponso
 - **Retry without double-swiping:** Retries rejected or cancelled gestures cleanly with an alternate swipe lane for ignored swipes, gated behind transition verification timers so slow animations do not double-swipe.
 - **Peek guard:** Leaves the current feed post undisturbed when an ad header is barely peeking behind the bottom navigation bar.
 - **Privacy:** Runs strictly locally on Android. Zero internet permission, zero analytics, zero external servers, scoped exclusively to `com.instagram.android`.
-- **Minimal UI and adaptive icon:** Service status indicator, auto-align toggle, fallback scroll length slider, and monochrome themed vector icon (API 24+).
+- **Minimal UI and adaptive icon:** Service status indicator, in-app **Turn off Ad Scroller** button (`disableSelf()`), auto-align toggle, fallback scroll length slider, about dialog with version and developer links, and monochrome themed vector icon (API 24+).
 
 ## Download
 
@@ -19,7 +19,7 @@ Get the latest pre-built APK from the [Releases](../../releases/latest) page.
 
 ## Installation
 
-1. Download `AdScroller-v1.3.2.apk` from Releases.
+1. Download `AdScroller-v1.3.3.apk` from Releases.
 2. Install the APK on Android 7.0+ (API 24 or higher).
 3. Open **Ad Scroller** and tap **Open Accessibility settings**.
 4. Enable **Ad Scroller**.

@@ -469,6 +469,14 @@ public class AdService extends AccessibilityService {
                 }
             }
 
+            // Do not skip past a "Suggested reels" carousel placed between the ad and next post
+            AccessibilityNodeInfo listNode = findFeedListNode(root, m);
+            int suggestedTop = findSuggestedReelsTop(listNode != null ? listNode : root, m,
+                hr.bottom + 8, nextHeaderTop);
+            if (suggestedTop != Integer.MIN_VALUE) {
+                nextHeaderTop = suggestedTop;
+            }
+
             int adBottomEstimate = listBottom;
             if (nextHeaderTop != Integer.MIN_VALUE) {
                 adBottomEstimate = nextHeaderTop;
@@ -527,7 +535,7 @@ public class AdService extends AccessibilityService {
         return result;
     }
 
-    private Rect findFeedListBounds(AccessibilityNodeInfo root, DisplayMetrics m) {
+    private AccessibilityNodeInfo findFeedListNode(AccessibilityNodeInfo root, DisplayMetrics m) {
         List<AccessibilityNodeInfo> lists = root.findAccessibilityNodeInfosByViewId("android:id/list");
         if (lists != null) {
             Rect r = new Rect();
@@ -535,17 +543,48 @@ public class AdService extends AccessibilityService {
                 if (n == null || !n.isVisibleToUser()) continue;
                 n.getBoundsInScreen(r);
                 if (isCenteredOnScreen(r, m) && r.height() > m.heightPixels * 0.5f) {
-                    return r;
+                    return n;
                 }
             }
         }
-        AccessibilityNodeInfo sticky = findCenteredById(root, "sticky_header_list", m, true);
-        if (sticky != null) {
+        return findCenteredById(root, "sticky_header_list", m, true);
+    }
+
+    private Rect findFeedListBounds(AccessibilityNodeInfo root, DisplayMetrics m) {
+        AccessibilityNodeInfo list = findFeedListNode(root, m);
+        if (list != null) {
             Rect r = new Rect();
-            sticky.getBoundsInScreen(r);
+            list.getBoundsInScreen(r);
             return r;
         }
         return null;
+    }
+
+    /**
+     * Finds the top edge of a visible "Suggested reels" carousel section strictly between
+     * minTop and maxTop (if maxTop != MIN_VALUE) so skipping an ad stops cleanly above it.
+     */
+    private int findSuggestedReelsTop(AccessibilityNodeInfo scope, DisplayMetrics m, int minTop, int maxTop) {
+        if (scope == null) return Integer.MIN_VALUE;
+        List<AccessibilityNodeInfo> hits = scope.findAccessibilityNodeInfosByText("Suggested reels");
+        if (hits == null || hits.isEmpty()) return Integer.MIN_VALUE;
+        int best = Integer.MIN_VALUE;
+        int padTop = Math.round(14 * m.density);
+        Rect r = new Rect();
+        for (AccessibilityNodeInfo n : hits) {
+            if (n == null || !n.isVisibleToUser()) continue;
+            String txt = safeText(n);
+            if (!"suggested reels".equalsIgnoreCase(txt)) continue;
+            n.getBoundsInScreen(r);
+            if (!isCenteredOnScreen(r, m)) continue;
+            int candidate = Math.max(minTop, r.top - padTop);
+            if (r.top <= minTop) continue;
+            if (maxTop != Integer.MIN_VALUE && r.top >= maxTop) continue;
+            if (best == Integer.MIN_VALUE || candidate < best) {
+                best = candidate;
+            }
+        }
+        return best;
     }
 
     // -------------------------------------------------------------------------
@@ -651,10 +690,18 @@ public class AdService extends AccessibilityService {
 
         Rect tr = new Rect();
         targetHeader.getBoundsInScreen(tr);
-        int delta = tr.top - alignTargetY;
+
+        // If a "Suggested reels" carousel sits above targetHeader, align right above it instead
+        AccessibilityNodeInfo listNode = findFeedListNode(root, m);
+        int minSuggest = alignTargetY - Math.round(m.heightPixels * 0.14f);
+        int suggestedTop = findSuggestedReelsTop(listNode != null ? listNode : root, m,
+            minSuggest, tr.top);
+        int alignEdgeTop = (suggestedTop != Integer.MIN_VALUE) ? suggestedTop : tr.top;
+        int delta = alignEdgeTop - alignTargetY;
 
         if (Math.abs(delta) <= tolerance) {
-            Log.d(TAG, "Aligned cleanly! delta=" + delta + "px in " + alignSteps + " step(s)");
+            Log.d(TAG, "Aligned cleanly! delta=" + delta + "px in " + alignSteps + " step(s)"
+                + (suggestedTop != Integer.MIN_VALUE ? " (suggested reels)" : ""));
             if (alignAdKey != null) markSkipped(alignAdKey);
             clearActive();
             clearAlign();
@@ -986,7 +1033,29 @@ public class AdService extends AccessibilityService {
         clearAlign();
     }
 
+    private static volatile AdService instance;
+
+    public static boolean disableService() {
+        AdService s = instance;
+        if (s != null) {
+            s.disableSelf();
+            return true;
+        }
+        return false;
+    }
+
+    @Override protected void onServiceConnected() {
+        super.onServiceConnected();
+        instance = this;
+    }
+
+    @Override public boolean onUnbind(android.content.Intent intent) {
+        if (instance == this) instance = null;
+        return super.onUnbind(intent);
+    }
+
     @Override public void onDestroy() {
+        if (instance == this) instance = null;
         handler.removeCallbacksAndMessages(null);
         super.onDestroy();
     }
