@@ -1,0 +1,4 @@
+<resources>
+  <string name="app_name">Ad Scroller</string>
+  <string name="desc">Swipes past Instagram reels, posts and stories labelled Ad or Sponsored. Reads the screen only inside Instagram and sends nothing anywhere.</string>
+</resources>
