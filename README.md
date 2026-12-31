@@ -1,4 +1,4 @@
-# Instagram Reels Skipper (Ad Scroller)
+# Instagram Ad Skipper (Ad Scroller)
 
 Lightweight, no-root Android utility that automatically detects and skips sponsored ads across Instagram Reels, Feed posts, and Stories using Android `AccessibilityService`.
 
